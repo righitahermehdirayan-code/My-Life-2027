@@ -1798,10 +1798,17 @@ const FOLLOWERS_API = 'https://my-life-api.righitahermehdirayan.workers.dev/';
             return `<div class="gl-wrap">
                 <div class="gl-card"><div class="gl-head"><h2>المتابعون</h2><button type="button" class="gl-main" onclick="syncFollowers()">مزامنة الآن</button></div>
                     ${st.error ? `<p class="gl-sub" style="color:#ff6b6b">${escAttr(st.error)}</p>` : ''}
-                    <p class="gl-sub">آخر مزامنة: ${escAttr(when)}</p></div>
+                    <p class="gl-sub">آخر مزامنة ناجحة: ${escAttr(when)}</p></div>
                 ${row('instagram', 'Instagram', '📸')}
                 ${row('facebook', 'Facebook', '👥')}
             </div>`;
+        }
+
+        function followerBadge(key) {
+            if (key !== 'instagram' && key !== 'facebook') return '';
+            const st = getFollowers(); const v = st.last ? st.last[key] : null;
+            const ic = key === 'instagram' ? '📸' : '👥';
+            return `<span class="fb-badge" title="إجمالي المتابعين">${ic} <b dir="ltr">${v != null ? Number(v).toLocaleString('en-US') : '—'}</b></span>`;
         }
 
         let openGoalId = null;
@@ -1810,6 +1817,11 @@ const FOLLOWERS_API = 'https://my-life-api.righitahermehdirayan.workers.dev/';
         function renderMonthlyGoalsTable() {
             const box = document.getElementById('monthlyGoalsContainer');
             if (!box) return;
+            const fst = getFollowers();
+            if (!window._followAutoTried && (!fst.last || Date.now() - new Date(fst.last.updated).getTime() > 30 * 60 * 1000)) {
+                window._followAutoTried = true;
+                setTimeout(() => window.syncFollowers(), 0);
+            }
             syncGoalsWithDailySchedule();
             const { daysLeft, monthName } = getMonthCountdownInfo();
             const pct = g => g.goal > 0 ? Math.min(100, Math.round(g.completed / g.goal * 100)) : 0;
@@ -1823,7 +1835,7 @@ const FOLLOWERS_API = 'https://my-life-api.righitahermehdirayan.workers.dev/';
                 const url = /^https?:\/\//i.test(g.url || '') ? g.url : '';
                 return `<article data-id="${g.id}" class="gl-card${p >= 100 ? ' gl-done' : ''}">
                     <div class="gl-top">
-                        <h3 dir="auto">${i + 1}. ${escAttr(g.name)}</h3><b class="gl-pct">${p}%</b>
+                        <h3 dir="auto">${i + 1}. ${escAttr(g.name)}</h3>${followerBadge(g.syncKey)}<b class="gl-pct">${p}%</b>
                     </div>
                     <div class="gl-bar"><i style="width:${p}%"></i></div>
                     <div class="gl-row">
@@ -3536,7 +3548,9 @@ body.full header{display:none}body.full main{padding:0 12px 110px!important}body
 .c{padding:16px;color:#FFFFFF}.c h3{font-weight:700;margin-bottom:8px}.row{display:flex;justify-content:space-between;gap:8px;padding:5px 0;font-size:14px}.big{font-size:32px;font-weight:800}
 .act{background:var(--acc);color:#FFFFFF;border-radius:14px;padding:10px;width:100%;margin-top:10px;font-weight:700}
 #prayBox .pr{padding:8px 0;border-bottom:1px solid var(--line)}#prayBox .pc{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#prayBox .pbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}#prayBox .pbar .pbtn{flex:1;min-width:150px;margin-top:0}#prayBox .pbar .pc .pchk{margin:0}#prayBox .pchk{font-size:12px;display:flex;gap:4px;align-items:center;padding:4px 8px;border:1px solid var(--line);border-radius:10px}
-#prayBox .pbtn{display:block;width:100%;margin-top:6px;padding:10px;border-radius:14px;border:1px solid var(--line);background:transparent;color:inherit;font-weight:700;font-size:13px}#prayBox .pbtn.on{background:linear-gradient(#00A8FF,#0066FF);color:#FFFFFF;border-color:transparent}#prayBox .popt{display:grid;gap:6px;margin-top:4px}#prayBox .sp{padding:10px 0;border-bottom:1px solid var(--line)}#prayBox .sp:last-child{border-bottom:0}#prayBox .sph{font-weight:800;font-size:14px;margin-bottom:8px}#prayBox .sub{display:block;opacity:.75;font-size:11px}#prayBox .sg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#prayBox .sc{border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center}#prayBox .sc small{display:block;font-size:11px;opacity:.8}#prayBox .sc b{display:block;font-size:16px;margin-top:2px}#prayBox .sc b i{font-style:normal;font-size:11px;opacity:.7}#prayBox .pc{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#prayBox .pbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}#prayBox .pbar .pbtn{flex:1;min-width:150px;margin-top:0}#prayBox .pbar .pc .pchk{margin:0}#prayBox .pchk input{accent-color:#00A8FF;width:16px;height:16px}#prayBox .pchk:has(input:checked){background:linear-gradient(#00A8FF,#0066FF);color:#FFFFFF;border-color:transparent}
+#prayBox .pbtn{display:block;width:100%;margin-top:6px;padding:10px;border-radius:14px;border:1px solid var(--line);background:transparent;color:inherit;font-weight:700;font-size:13px}#prayBox .pbtn.on{background:linear-gradient(#00A8FF,#0066FF);color:#FFFFFF;border-color:transparent}#prayBox .popt{display:grid;gap:6px;margin-top:4px}.fb-badge{display:inline-flex;align-items:center;gap:5px;margin-inline-start:6px;padding:2px 9px;border-radius:999px;background:rgba(255,255,255,.08);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 2px 8px rgba(0,0,0,.25);font-size:12px;color:#fff;white-space:nowrap;vertical-align:middle}
+.fb-badge b{font-weight:800;font-size:12px}
+#prayBox .sp{padding:10px 0;border-bottom:1px solid var(--line)}#prayBox .sp:last-child{border-bottom:0}#prayBox .sph{font-weight:800;font-size:14px;margin-bottom:8px}#prayBox .sub{display:block;opacity:.75;font-size:11px}#prayBox .sg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#prayBox .sc{border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center}#prayBox .sc small{display:block;font-size:11px;opacity:.8}#prayBox .sc b{display:block;font-size:16px;margin-top:2px}#prayBox .sc b i{font-style:normal;font-size:11px;opacity:.7}#prayBox .pc{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#prayBox .pbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}#prayBox .pbar .pbtn{flex:1;min-width:150px;margin-top:0}#prayBox .pbar .pc .pchk{margin:0}#prayBox .pchk input{accent-color:#00A8FF;width:16px;height:16px}#prayBox .pchk:has(input:checked){background:linear-gradient(#00A8FF,#0066FF);color:#FFFFFF;border-color:transparent}
 #prayBox input[type=time],#prayBox input[type=number]{background:transparent;border:1px solid var(--line);border-radius:8px;width:96px;padding:2px 6px}
 </style>
 <nav id="navB" class="glass"></nav>
