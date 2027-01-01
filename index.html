@@ -3458,7 +3458,7 @@ body.full header{display:none}body.full main{padding:0 12px 110px!important}body
 .c{padding:16px;color:#FFFFFF}.c h3{font-weight:700;margin-bottom:8px}.row{display:flex;justify-content:space-between;gap:8px;padding:5px 0;font-size:14px}.big{font-size:32px;font-weight:800}
 .act{background:var(--acc);color:#FFFFFF;border-radius:14px;padding:10px;width:100%;margin-top:10px;font-weight:700}
 #prayBox .pr{padding:8px 0;border-bottom:1px solid var(--line)}#prayBox .pc{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#prayBox .pbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}#prayBox .pbar .pbtn{flex:1;min-width:150px;margin-top:0}#prayBox .pbar .pc .pchk{margin:0}#prayBox .pchk{font-size:12px;display:flex;gap:4px;align-items:center;padding:4px 8px;border:1px solid var(--line);border-radius:10px}
-#prayBox .pbtn{display:block;width:100%;margin-top:6px;padding:10px;border-radius:14px;border:1px solid var(--line);background:transparent;color:inherit;font-weight:700;font-size:13px}#prayBox .pbtn.on{background:linear-gradient(#00A8FF,#0066FF);color:#FFFFFF;border-color:transparent}#prayBox .popt{display:grid;gap:6px;margin-top:4px}#prayBox .pc{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#prayBox .pbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}#prayBox .pbar .pbtn{flex:1;min-width:150px;margin-top:0}#prayBox .pbar .pc .pchk{margin:0}#prayBox .pchk input{accent-color:#00A8FF;width:16px;height:16px}#prayBox .pchk:has(input:checked){background:linear-gradient(#00A8FF,#0066FF);color:#FFFFFF;border-color:transparent}
+#prayBox .pbtn{display:block;width:100%;margin-top:6px;padding:10px;border-radius:14px;border:1px solid var(--line);background:transparent;color:inherit;font-weight:700;font-size:13px}#prayBox .pbtn.on{background:linear-gradient(#00A8FF,#0066FF);color:#FFFFFF;border-color:transparent}#prayBox .popt{display:grid;gap:6px;margin-top:4px}#prayBox .sp{padding:10px 0;border-bottom:1px solid var(--line)}#prayBox .sp:last-child{border-bottom:0}#prayBox .sph{font-weight:800;font-size:14px;margin-bottom:8px}#prayBox .sub{display:block;opacity:.75;font-size:11px}#prayBox .sg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#prayBox .sc{border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center}#prayBox .sc small{display:block;font-size:11px;opacity:.8}#prayBox .sc b{display:block;font-size:16px;margin-top:2px}#prayBox .sc b i{font-style:normal;font-size:11px;opacity:.7}#prayBox .pc{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#prayBox .pbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}#prayBox .pbar .pbtn{flex:1;min-width:150px;margin-top:0}#prayBox .pbar .pc .pchk{margin:0}#prayBox .pchk input{accent-color:#00A8FF;width:16px;height:16px}#prayBox .pchk:has(input:checked){background:linear-gradient(#00A8FF,#0066FF);color:#FFFFFF;border-color:transparent}
 #prayBox input[type=time],#prayBox input[type=number]{background:transparent;border:1px solid var(--line);border-radius:8px;width:96px;padding:2px 6px}
 </style>
 <nav id="navB" class="glass"></nav>
@@ -3525,12 +3525,20 @@ let sfxAC=null;
 function sfxCheck(){try{sfxAC=sfxAC||new (window.AudioContext||window.webkitAudioContext)();if(sfxAC.state==='suspended')sfxAC.resume();const c=sfxAC,t=c.currentTime;[[1318,0],[1760,0.09]].forEach(([f,d])=>{const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.setValueAtTime(f,t+d);g.gain.setValueAtTime(0.0001,t+d);g.gain.exponentialRampToValueAtTime(0.14,t+d+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+d+0.25);o.connect(g);g.connect(c.destination);o.start(t+d);o.stop(t+d+0.3)})}catch(e){}}
 function prayers(){
  const all=get('planner_prayers',{}),times=get('planner_prayerTimes',[]),t=all[todayStr()]||{};
- const days=n=>{const out=[];for(let x=n-1;x>=0;x--){const dt=new Date();dt.setDate(dt.getDate()-x);out.push(all[fmtDate(dt)]||{})}return out};
- const sum=arr=>arr.reduce((a,r)=>{for(let i=0;i<5;i++)if(r[i]){a.d+=!!r[i].d;a.o+=!!r[i].o;a.l+=!!r[i].l;a.j+=!!r[i].j;a.az+=!!r[i].az;a.qr+=!!r[i].qr}a.q+=+r.q||0;return a},{d:0,o:0,l:0,j:0,q:0,az:0,qr:0});
- const stat=n=>{const s=sum(days(n));return row(n===1?'اليوم':'آخر '+n+' أيام',`${s.d}/${n*5} صلاة · في الوقت ${s.o} · متأخرة ${s.l} · جماعة ${s.j} · أذكار ${s.az} · 6 صفحات ${s.qr} · ${s.q} صفحة`)};
+ const days=n=>{const out=[];for(let x=n-1;x>=0;x--){const dt=new Date();dt.setDate(dt.getDate()-x);out.push(all[dt.toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})]||{})}return out};
+ const agg=arr=>arr.reduce((a,r)=>{for(let i=0;i<5;i++){const p=r[i];if(!p)continue;if(p.d)a.prayed++;if(p.o&&!p.j)a.home++;if(p.j)a.mosque++;if(p.l)a.late++;if(p.az)a.az++;if(p.qr)a.qr++}a.q+=+r.q||0;return a},{prayed:0,home:0,mosque:0,late:0,az:0,qr:0,q:0});
+ const cell=(lab,val,max)=>`<div class="sc"><small>${lab}</small><b>${val}${max?`<i>/${max}</i>`:''}</b></div>`;
+ const period=(title,n)=>{const a=agg(days(n));return `<div class="sp"><div class="sph">${title}</div><div class="sg">${cell('الصلوات',a.prayed,n*5)}${cell('في المنزل',a.home)}${cell('في المسجد',a.mosque)}${cell('متأخرة',a.late)}${cell('الأذكار',a.az)}${cell('تلاوة 6 صفحات',a.qr)}${cell('صفحات القرآن',a.q)}</div></div>`};
  const m=days(30).map(r=>{let c=0;for(let i=0;i<5;i++)if(r[i]&&r[i].d)c++;return c});
- const W=300,H=120,X=i=>(i/29*W).toFixed(1),Y=v=>(H-v/5*H).toFixed(1);
- const chart=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:140px;overflow:visible"><polyline points="${m.map((v,i)=>X(i)+','+Y(v)).join(' ')}" fill="none" stroke="#00A8FF" stroke-width="3" stroke-linejoin="round"/>${m.map((v,i)=>`<circle cx="${X(i)}" cy="${Y(v)}" r="2.5" fill="#B8D4FF"/>`).join('')}</svg><small>عدد الصلوات المؤداة يومياً خلال 30 يوماً (من 5)</small>`;
+ const W=320,H=170,L=26,R=10,T=10,B=24,pw=W-L-R,ph=H-T-B;
+ const X=i=>(L+i/29*pw).toFixed(1),Y=v=>(T+ph-v/5*ph).toFixed(1);
+ let grid='';
+ for(let v=0;v<=5;v++){grid+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#FFFFFF" stroke-opacity=".12"/><text x="${L-6}" y="${+Y(v)+3}" font-size="9" text-anchor="end" fill="#B8D4FF">${v}</text>`}
+ let xl='';
+ [0,7,14,21,29].forEach(i=>{const dt=new Date();dt.setDate(dt.getDate()-(29-i));xl+=`<text x="${X(i)}" y="${H-6}" font-size="9" text-anchor="middle" fill="#B8D4FF">${dt.getDate()}/${dt.getMonth()+1}</text>`});
+ const pts=m.map((v,i)=>X(i)+','+Y(v)).join(' ');
+ const area=`M${X(0)},${Y(0)} `+m.map((v,i)=>`L${X(i)},${Y(v)}`).join(' ')+` L${X(29)},${Y(0)} Z`;
+ const chart=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block"><defs><linearGradient id="pfill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#00A8FF" stop-opacity=".45"/><stop offset="1" stop-color="#00A8FF" stop-opacity="0"/></linearGradient></defs>${grid}<path d="${area}" fill="url(#pfill)"/><polyline points="${pts}" fill="none" stroke="#00A8FF" stroke-width="2.5" stroke-linejoin="round"/>${m.map((v,i)=>v?`<circle cx="${X(i)}" cy="${Y(v)}" r="3" fill="#B8D4FF"/>`:'').join('')}${xl}</svg>`;
  const LBL={home:'صليت في الوقت في المنزل',mosque:'صليت في الوقت في المسجد',late:'لم أصلِّ في الوقت'};
  const cur=i=>{const p=t[i]||{};return p.l?'late':p.j?'mosque':(p.d?'home':null)};
  const prow=i=>{const c=cur(i);
@@ -3542,7 +3550,9 @@ function prayers(){
    return `<div class="pr"><div class="row"><b>${P[i]}</b><input type="time" data-t="${i}" value="${times[i]||''}"></div><div class="pbar">${btn}${chips}</div>${opts}</div>`};
  document.getElementById('prayBox').innerHTML=card('🕌 صلوات اليوم',P.map((p,i)=>prow(i)).join('')+
  `<div class="row"><span>📖 صفحات القرآن</span><input type="number" min="0" data-q value="${t.q||''}"></div>`)+
- card('📊 الإحصائيات',stat(1)+stat(7)+stat(30)+`<div style="margin-top:12px">${chart}</div>`);
+ card('📊 الإحصائيات',
+   period('اليوم',1)+period('آخر 7 أيام',7)+period('آخر 30 يوماً',30)+
+   `<div class="sp"><div class="sph">المنحنى الشهري</div><small class="sub">عدد الصلوات المؤداة يومياً من 5 خلال آخر 30 يوماً</small><div style="margin-top:8px">${chart}</div></div>`);
 }
 document.getElementById('prayBox').addEventListener('click',e=>{const b=e.target.closest('[data-pa]');if(!b)return;
  const pa=b.dataset.pa,i=+b.dataset.i;
