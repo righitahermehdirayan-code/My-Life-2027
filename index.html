@@ -1723,10 +1723,85 @@ header button:not(.main-tab){height:30px!important;min-height:0!important;paddin
                 else if (goal.syncKey === 'quran') goal.completed = quranCount;
                 else if (goal.syncKey === 'adhkar') goal.completed = adhkarCount;
                 else if (goal.syncKey === 'money') { let fin = {}; try { fin = JSON.parse(localStorage.getItem('mobytech_finance_data')) || {}; } catch (e) {} goal.completed = Math.max(0, Math.round(Number(((fin.accounts || {}).savings || {}).balance) || 0)); }
+                else if (goal.syncKey === 'instagram' || goal.syncKey === 'facebook') { const gain = followerGain(goal.syncKey); if (gain === null) return; goal.completed = Math.max(0, gain); }
                 else return;
                 if (goal.completed >= goal.goal) goal.status = 'Terminé';
                 else if (goal.completed > 0 && goal.status === 'Pas commencé') goal.status = 'En cours';
             });
+        }
+
+const FOLLOWERS_API = 'https://my-life-api.righitahermehdirayan.workers.dev/';
+        const FOLLOW_TARGET = 10000;
+        const FOLLOWERS_KEY = 'mylife_followers';
+        function getFollowers() { try { return Object.assign({ base: {}, last: null, log: [], error: null }, JSON.parse(localStorage.getItem(FOLLOWERS_KEY)) || {}); } catch (e) { return { base: {}, last: null, log: [], error: null }; } }
+        function saveFollowers(st) { try { localStorage.setItem(FOLLOWERS_KEY, JSON.stringify(st)); } catch (e) {} }
+        function monthKey(d = new Date()) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
+        function followerGain(p) {
+            const st = getFollowers(); const b = (st.base || {})[monthKey()] || {}; const cur = st.last ? st.last[p] : null;
+            if (cur == null || b[p] == null) return null;
+            return cur - b[p];
+        }
+        function pickFollowers(data) {
+            const res = {};
+            const visit = (obj, ctx) => {
+                if (!obj || typeof obj !== 'object') return;
+                for (const k of Object.keys(obj)) {
+                    const v = obj[k], kl = k.toLowerCase();
+                    const c = /instagram/.test(kl) ? 'instagram' : /facebook/.test(kl) ? 'facebook' : ctx;
+                    if (v && typeof v === 'object') visit(v, c);
+                    else if (c && (/followers/.test(kl) || kl === c)) {
+                        const num = typeof v === 'number' ? v : (typeof v === 'string' && v.trim() !== '' && !isNaN(+v) ? +v : null);
+                        if (num !== null) res[c] = num;
+                    }
+                }
+            };
+            visit(data, null);
+            return res;
+        }
+        window.syncFollowers = async () => {
+            const st = getFollowers();
+            try {
+                const r = await fetch(FOLLOWERS_API, { cache: 'no-store' });
+                if (!r.ok) throw new Error('http');
+                const cur = pickFollowers(await r.json());
+                if (cur.facebook == null || cur.instagram == null) throw new Error('shape');
+                const mk = monthKey(), dk = fmtDate(new Date());
+                st.base = st.base || {};
+                st.base[mk] = st.base[mk] || {};
+                ['facebook', 'instagram'].forEach(p => { if (st.base[mk][p] == null) st.base[mk][p] = cur[p]; });
+                st.last = { facebook: cur.facebook, instagram: cur.instagram, updated: new Date().toISOString() };
+                st.log = (st.log || []).filter(x => x.date !== dk);
+                st.log.push({ date: dk, facebook: cur.facebook, instagram: cur.instagram });
+                st.log = st.log.slice(-400);
+                st.error = null;
+                saveFollowers(st);
+            } catch (e) {
+                st.error = 'تعذّر جلب أعداد المتابعين. تحقق من الاتصال ثم حاول مرة أخرى.';
+                saveFollowers(st);
+            }
+            renderMonthlyGoalsTable();
+        };
+        function followersPanelHTML() {
+            const st = getFollowers(), mk = monthKey(), base = (st.base || {})[mk] || {};
+            const nf = v => Number(v || 0).toLocaleString('en-US');
+            const row = (p, label, icon) => {
+                const cur = st.last ? st.last[p] : null, b = base[p];
+                const gain = (cur != null && b != null) ? cur - b : null;
+                const pct = gain != null ? Math.round(gain / FOLLOW_TARGET * 1000) / 10 : 0;
+                const left = gain != null ? Math.max(0, FOLLOW_TARGET - gain) : null;
+                return `<div class="gl-card"><div class="gl-top"><h3>${icon} ${label}</h3><b class="gl-pct">${gain != null ? pct + '%' : '—'}</b></div>
+                    <div class="gl-bar"><i style="width:${Math.min(100, Math.max(0, pct))}%"></i></div>
+                    <div class="gl-row"><span class="gl-num" dir="ltr">${cur != null ? nf(cur) : '—'} متابع حالياً</span><span class="gl-sub">بداية الشهر: ${b != null ? nf(b) : '—'}</span></div>
+                    <div class="gl-row"><span class="gl-sub">الزيادة: ${gain != null ? nf(gain) : '—'}</span><span class="gl-sub">المتبقي: ${left != null ? nf(left) : '—'}</span></div></div>`;
+            };
+            const when = st.last ? new Date(st.last.updated).toLocaleString('ar-DZ') : 'لم تتم أي مزامنة بعد';
+            return `<div class="gl-wrap">
+                <div class="gl-card"><div class="gl-head"><h2>المتابعون</h2><button type="button" class="gl-main" onclick="syncFollowers()">مزامنة الآن</button></div>
+                    ${st.error ? `<p class="gl-sub" style="color:#ff6b6b">${escAttr(st.error)}</p>` : ''}
+                    <p class="gl-sub">آخر مزامنة: ${escAttr(when)}</p></div>
+                ${row('instagram', 'Instagram', '📸')}
+                ${row('facebook', 'Facebook', '👥')}
+            </div>`;
         }
 
         let openGoalId = null;
@@ -1784,6 +1859,7 @@ header button:not(.main-tab){height:30px!important;min-height:0!important;paddin
                 <div class="gl-head"><h2>أهداف ${escAttr(monthName)}</h2><button type="button" class="gl-main" onclick="addNewGoalModal()">+ هدف جديد</button></div>
                 ${cards || '<p class="gl-sub">ما عندك حتى هدف. زيد أول هدف.</p>'}
             </div>`;
+            box.insertAdjacentHTML('beforeend', followersPanelHTML());
         }
 
         function commitGoals() {
