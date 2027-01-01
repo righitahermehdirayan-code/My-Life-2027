@@ -1,5 +1,5 @@
-const CACHE = 'mylife-v41';
-const CORE = ['./', './index.html', './finance/index.html', './manifest.json', './icon-192.png', './icon-512.png', './header-icon.png', './maskable-192.png', './maskable-512.png', './apple-touch-icon.png', './icon27-icon-192.png', './icon27-icon-512.png', './icon27-maskable-192.png', './icon27-maskable-512.png', './icon27-apple-icon.png', './logo.png'];
+const CACHE = 'mylife-v46';
+const CORE = ['./', './index.html', './finance/index.html', './manifest.json', './icon-192.png', './icon-512.png', './header-icon.png', './maskable-192.png', './maskable-512.png', './apple-touch-icon.png', './mlogo-icon-192.png', './mlogo-icon-512.png', './mlogo-maskable-192.png', './mlogo-maskable-512.png', './mlogo-apple-icon.png', './logo.png'];
 // مكتبات التصميم: تُحفظ مسبقاً ليعمل التطبيق دون إنترنت بعد أول فتح
 const CDN = [
   'https://cdn.tailwindcss.com/3.4.17',
