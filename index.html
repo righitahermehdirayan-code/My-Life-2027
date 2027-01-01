@@ -2082,6 +2082,7 @@ header button:not(.main-tab){height:30px!important;min-height:0!important;paddin
         }
 
         function updateMonthlyChart(labels, dataPoints, currentDay) {
+            if (typeof Chart === 'undefined') return;
             const ctx = document.getElementById('progressChart').getContext('2d');
             const isDark = document.documentElement.classList.contains('dark');
 
@@ -3335,6 +3336,7 @@ toggleSlotComplete=slotKey=>{toggle(slotKey);const t=assigned(slotKey);if(t&&!is
 
 function setSlotDone(slotKey,v){const list=getTasks(slotKey);if(list.length&&!assigned(slotKey)){list.forEach(x=>x.done=v);slotTasks[slotKey]=list}
  completedSlots[slotKey]=v;const t=assigned(slotKey);if(t)t.done=v;persistData();saveTodos();renderTodos()}
+window.setSlotDone=setSlotDone;
 window.homeSlot=k=>{setSlotDone(k,!completedSlots[k]);home()};
 
 /* everything on the Today card */
@@ -3455,6 +3457,8 @@ body.full header{display:none}body.full main{padding:0 12px 110px!important}body
 #moneyFrame{display:block;width:100%;height:calc(100dvh - 48px - env(safe-area-inset-top));border:0}#finBar{height:48px;margin-top:env(safe-area-inset-top);display:flex;align-items:center;padding:0 14px;border-radius:0!important;direction:ltr;font-weight:700;color:inherit}body.fin #navB{display:none}body.fin main{padding:0!important;max-width:none!important}
 .c{padding:16px;color:#FFFFFF}.c h3{font-weight:700;margin-bottom:8px}.row{display:flex;justify-content:space-between;gap:8px;padding:5px 0;font-size:14px}.big{font-size:32px;font-weight:800}
 .act{background:var(--acc);color:#FFFFFF;border-radius:14px;padding:10px;width:100%;margin-top:10px;font-weight:700}
+#prayBox .pr{padding:8px 0;border-bottom:1px solid var(--line)}#prayBox .pc{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#prayBox .pbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}#prayBox .pbar .pbtn{flex:1;min-width:150px;margin-top:0}#prayBox .pbar .pc .pchk{margin:0}#prayBox .pchk{font-size:12px;display:flex;gap:4px;align-items:center;padding:4px 8px;border:1px solid var(--line);border-radius:10px}
+#prayBox .pbtn{display:block;width:100%;margin-top:6px;padding:10px;border-radius:14px;border:1px solid var(--line);background:transparent;color:inherit;font-weight:700;font-size:13px}#prayBox .pbtn.on{background:linear-gradient(#00A8FF,#0066FF);color:#FFFFFF;border-color:transparent}#prayBox .popt{display:grid;gap:6px;margin-top:4px}#prayBox .pc{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#prayBox .pbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}#prayBox .pbar .pbtn{flex:1;min-width:150px;margin-top:0}#prayBox .pbar .pc .pchk{margin:0}#prayBox .pchk input{accent-color:#00A8FF;width:16px;height:16px}#prayBox .pchk:has(input:checked){background:linear-gradient(#00A8FF,#0066FF);color:#FFFFFF;border-color:transparent}
 #prayBox input[type=time],#prayBox input[type=number]{background:transparent;border:1px solid var(--line);border-radius:8px;width:96px;padding:2px 6px}
 </style>
 <nav id="navB" class="glass"></nav>
@@ -3478,17 +3482,16 @@ function money(){
  `<details><summary>الحسابات</summary>${acc}</details><h3>آخر العمليات</h3>`+(tx.slice(0,4).map(t=>row(t.reason,(t.type==='withdraw'?'−':'+')+n(t.amount))).join('')||'<p>لا توجد عمليات بعد</p>')+
  `<button class="act" onclick="go('money')">عرض كل المالية</button>`);
 }
-const I={sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',moon:'<path d="M20 14.5A8.5 8.5 0 019.500 4a8.500 8.500 0 1010.500 10.500z"/>',wallet:'<rect x="3" y="5" width="16" height="15" rx="4"/><path d="M15 10h6v5h-6a2.5 2.5 0 010-5z"/>',gym:'<path d="M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12"/>',play:'<rect x="3" y="3" width="18" height="18" rx="6"/><path d="M10 8l6 4-6 4z"/>',bell:'<path d="M6 16V10a6 6 0 0112 0v6l2 2H4zM10 21h4"/>',gear:'<circle cx="12" cy="12" r="3.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3"/>',cal:'<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/>',ok:'<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',pie:'<path d="M11 3a9 9 0 1010 10H11zM14 3v7h7a7 7 0 00-7-7z"/>',heart:'<path d="M12 20S3 15 3 9a4.5 4.5 0 019-2 4.5 4.5 0 019 2c0 6-9 11-9 11zM5 12h4l2-3 2 6 2-3h4"/>',book:'<path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1v14"/>',grid:'<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>',home:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',chart:'<path d="M4 20v-6h4v6M10 20V9h4v11M16 20V4h4v16"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-8 15-8 16 0"/>',plus:'<path d="M12 4v16M4 12h16"/>'};
+const I={pray:'<path d="M4 20h16M6 20v-7a6 6 0 0 1 12 0v7M12 7V3M10 3h4"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',moon:'<path d="M20 14.5A8.5 8.5 0 019.500 4a8.500 8.500 0 1010.500 10.500z"/>',wallet:'<rect x="3" y="5" width="16" height="15" rx="4"/><path d="M15 10h6v5h-6a2.5 2.5 0 010-5z"/>',gym:'<path d="M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12"/>',play:'<rect x="3" y="3" width="18" height="18" rx="6"/><path d="M10 8l6 4-6 4z"/>',bell:'<path d="M6 16V10a6 6 0 0112 0v6l2 2H4zM10 21h4"/>',gear:'<circle cx="12" cy="12" r="3.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3"/>',cal:'<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/>',ok:'<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',pie:'<path d="M11 3a9 9 0 1010 10H11zM14 3v7h7a7 7 0 00-7-7z"/>',heart:'<path d="M12 20S3 15 3 9a4.5 4.5 0 019-2 4.5 4.5 0 019 2c0 6-9 11-9 11zM5 12h4l2-3 2 6 2-3h4"/>',book:'<path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1v14"/>',grid:'<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>',home:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',chart:'<path d="M4 20v-6h4v6M10 20V9h4v11M16 20V4h4v16"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-8 15-8 16 0"/>',plus:'<path d="M12 4v16M4 12h16"/>'};
 const ic=k=>`<svg viewBox="0 0 24 24">${I[k]}</svg>`;
 function home(){
  const d=getCurrentDayKey(),slots=timeRows.map((r,i)=>({s:r.slots[d],k:i+'_'+d,r})).filter(x=>x.s&&!x.s.isMergedChild&&getCategoryStyle(x.s.type).isActionable);
- const g=monthlyGoalsData,dn=g.filter(x=>+x.completed>=+x.goal).length,p=g.length?Math.round(dn/g.length*100):0;
- const list=window.todayItems?todayItems():[];
- const T=[['cal','Planning',"go('week')"],['ok','Tasks','tasks()'],['wallet','Finance',"go('money')"],['gym','Workout','workout()'],['heart','Health',"go('counter')"],['book','Notes',"go('notes')"],['play','Media',"go('goals')"],['grid','Tools','tools()'],['grid','More','more()']];
+ const list=window.todayItems?todayItems():[];const dn=list.filter(x=>x.on).length,tot=list.length,p=tot?Math.round(dn/tot*100):0;
+ const T=[['cal','Planning',"go('week')"],['ok','Tasks','tasks()'],['wallet','Finance',"go('money')"],['gym','Workout','workout()'],['heart','Health',"go('counter')"],['book','Notes',"go('notes')"],['play','Media',"go('goals')"],['pray','Prayer',"go('prayers')"],['grid','More','more()']];
  document.getElementById('homeBox').innerHTML=`<div class="hd"><img src="header-icon.png" alt=""><div><b>My Life</b><small>Your All-in-One App</small></div><button class="glass rb" aria-label="Reminders" onclick="openSettings()">${ic('bell')}</button><button class="glass rb" aria-label="${appTheme()==='light'?'الوضع الداكن':'الوضع الفاتح'}" onclick="theme()">${ic(appTheme()==='light'?'moon':'sun')}</button></div>
  <div class="glass hero"><b>My Life</b></div>
  <div class="tiles">${T.map(t=>`<button class="glass" onclick="${t[2]}">${ic(t[0])}<span>${t[1]}<em>›</em></span></button>`).join('')}</div>
- <div class="glass prog"><div class="ring" style="--p:${p}"><i>${p}%</i></div><div><b>My Progress</b><br><small>${dn} of ${g.length} goals</small></div><div class="bars">${g.slice(0,5).map(x=>`<i style="height:${Math.max(12,Math.min(100,x.completed/x.goal*100||0))}%"></i>`).join('')}</div></div>
+ <div class="glass prog"><div class="ring" style="--p:${p}"><i>${p}%</i></div><div><b>My Progress</b><br><small>${dn} of ${tot} tasks today</small></div><div class="bars">${list.slice(0,5).map(x=>`<i style="height:${x.on?100:12}%"></i>`).join('')}</div></div>
  <div class="th"><b>Today</b><span>${new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}</span></div>
  <div class="tdl">${list.map(x=>`<button class="td ${x.on?'on':''}" onclick="${x.a}"><x-chk role="checkbox" aria-checked="${x.on}" aria-label="تم" onclick="event.stopPropagation();chk(this,()=>{${x.tick}})"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></x-chk><span dir="auto">${h(x.t)}</span><small>${h(x.tm)}</small></button>`).join('')||'<p class="c">Nothing planned today. Tap + to add a task.</p>'}</div><div style="margin-top:14px">${money()}</div>`;
 }
@@ -3496,7 +3499,7 @@ window.tick=id=>{toggleTodo(id);home()};
 window.home=home;
 window.tasks=()=>{go('week');setTimeout(()=>document.getElementById('todoBox').scrollIntoView({behavior:'smooth'}),100)};
 function sheet(a){document.getElementById('sheetIn').innerHTML=a.map(x=>`<button onclick="${x[1]}">${x[0]}</button>`).join('');document.getElementById('sheet').style.display='flex'}
-window.more=()=>sheet([['الأهداف الشهرية',"go('goals')"],['الإحصائيات',"go('chart')"],['السجل',"go('log')"],['الصلاة',"go('prayers')"],['الوضع الفاتح / الداكن','theme()'],['الإعدادات','openSettings()']]);
+window.more=()=>sheet([['الأهداف الشهرية',"go('goals')"],['الإحصائيات',"go('chart')"],['السجل',"go('log')"],['الصلاة',"go('prayers')"],['الإعدادات والنسخ الاحتياطي والتذكيرات','openSettings()'],['الوضع الفاتح / الداكن','theme()']]);
 window.tools=()=>sheet([['الإحصائيات',"go('chart')"],['السجل',"go('log')"],['النسخ الاحتياطي والتذكيرات','openSettings()'],['الوضع الفاتح / الداكن','theme()']]);
 window.workout=()=>{const D={sat:'السبت',sun:'الأحد',mon:'الإثنين',tue:'الثلاثاء',wed:'الأربعاء',thu:'الخميس',fri:'الجمعة'};const a=[];timeRows.forEach(r=>{for(const k in r.slots){const s=r.slots[k];if(s&&s.type==='sport'&&!s.isMergedChild)a.push([D[k]+' · '+h(r.time)+' · '+h(s.text),"go('week')"])}});sheet(a.length?a:[['لا توجد حصص رياضة. أضفها من الجدول',"go('week')"]])};
 window.add=()=>sheet([['مهمة جديدة','tasks()'],['ملاحظة جديدة',"go('notes')"],['عملية مالية',"go('money')"],['تعديل الجدول',"go('week')"]]);
@@ -3517,19 +3520,48 @@ const put=a=>{localStorage.setItem('planner_notes',JSON.stringify(a));notes()};
 window.addNote=()=>{const x=document.getElementById('noteIn');if(x.value.trim()){put([x.value.trim(),...get('planner_notes',[])]);x.value=''}};
 window.delNote=i=>{if(!document.getElementById('noteList').dataset.ask){const l=document.getElementById('noteList');l.dataset.ask=1;event.target.textContent='تأكيد الحذف';setTimeout(()=>{delete l.dataset.ask;notes()},3000);return}delete document.getElementById('noteList').dataset.ask;const a=get('planner_notes',[]);a.splice(i,1);put(a)};
 const keys=allPlannerKeys;allPlannerKeys=()=>[...new Set([...keys(),'planner_notes','mylife_theme'])];
+let prayOpen=null;
+let sfxAC=null;
+function sfxCheck(){try{sfxAC=sfxAC||new (window.AudioContext||window.webkitAudioContext)();if(sfxAC.state==='suspended')sfxAC.resume();const c=sfxAC,t=c.currentTime;[[1318,0],[1760,0.09]].forEach(([f,d])=>{const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.setValueAtTime(f,t+d);g.gain.setValueAtTime(0.0001,t+d);g.gain.exponentialRampToValueAtTime(0.14,t+d+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+d+0.25);o.connect(g);g.connect(c.destination);o.start(t+d);o.stop(t+d+0.3)})}catch(e){}}
 function prayers(){
  const all=get('planner_prayers',{}),times=get('planner_prayerTimes',[]),t=all[todayStr()]||{};
- const box=(i,k,l)=>`<label><input type="checkbox" data-i="${i}" data-k="${k}" ${t[i]&&t[i][k]?'checked':''}> ${l}</label>`;
- const stat=days=>{let d=0,o=0,j=0,q=0;for(let x=0;x<days;x++){const dt=new Date();dt.setDate(dt.getDate()-x);const r=all[fmtDate(dt)]||{};q+=+r.q||0;for(let i=0;i<5;i++)if(r[i]){d+=!!r[i].d;o+=!!r[i].o;j+=!!r[i].j}}
-  return row(days===1?'اليوم':'آخر '+days+' أيام',`${d}/${days*5} · في الوقت ${o} · جماعة ${j} · ${q} صفحة`)};
- document.getElementById('prayBox').innerHTML=card('🕌 صلوات اليوم',P.map((p,i)=>`<div class="row"><b>${p}</b><input type="time" data-t="${i}" value="${times[i]||''}">${box(i,'d','صليت')}${box(i,'o','في الوقت')}${box(i,'j','جماعة')}</div>`).join('')+
- `<div class="row"><span>📖 صفحات القرآن</span><input type="number" min="0" data-q value="${t.q||''}"></div>`)+card('الإحصائيات',stat(1)+stat(7)+stat(30));
+ const days=n=>{const out=[];for(let x=n-1;x>=0;x--){const dt=new Date();dt.setDate(dt.getDate()-x);out.push(all[fmtDate(dt)]||{})}return out};
+ const sum=arr=>arr.reduce((a,r)=>{for(let i=0;i<5;i++)if(r[i]){a.d+=!!r[i].d;a.o+=!!r[i].o;a.l+=!!r[i].l;a.j+=!!r[i].j;a.az+=!!r[i].az;a.qr+=!!r[i].qr}a.q+=+r.q||0;return a},{d:0,o:0,l:0,j:0,q:0,az:0,qr:0});
+ const stat=n=>{const s=sum(days(n));return row(n===1?'اليوم':'آخر '+n+' أيام',`${s.d}/${n*5} صلاة · في الوقت ${s.o} · متأخرة ${s.l} · جماعة ${s.j} · أذكار ${s.az} · 6 صفحات ${s.qr} · ${s.q} صفحة`)};
+ const m=days(30).map(r=>{let c=0;for(let i=0;i<5;i++)if(r[i]&&r[i].d)c++;return c});
+ const W=300,H=120,X=i=>(i/29*W).toFixed(1),Y=v=>(H-v/5*H).toFixed(1);
+ const chart=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:140px;overflow:visible"><polyline points="${m.map((v,i)=>X(i)+','+Y(v)).join(' ')}" fill="none" stroke="#00A8FF" stroke-width="3" stroke-linejoin="round"/>${m.map((v,i)=>`<circle cx="${X(i)}" cy="${Y(v)}" r="2.5" fill="#B8D4FF"/>`).join('')}</svg><small>عدد الصلوات المؤداة يومياً خلال 30 يوماً (من 5)</small>`;
+ const LBL={home:'صليت في الوقت في المنزل',mosque:'صليت في الوقت في المسجد',late:'لم أصلِّ في الوقت'};
+ const cur=i=>{const p=t[i]||{};return p.l?'late':p.j?'mosque':(p.d?'home':null)};
+ const prow=i=>{const c=cur(i);
+   const btn=c?`<button class="pbtn on" data-pa="clear" data-i="${i}">✓ ${LBL[c]} (اضغط للإلغاء)</button>`:`<button class="pbtn" data-pa="open" data-i="${i}">صليت</button>`;
+   const opts=(!c&&prayOpen===i)?`<div class="popt">${['home','mosque','late'].map(k=>`<button class="pbtn" data-pa="set" data-c="${k}" data-i="${i}">${LBL[k]}</button>`).join('')}</div>`:'';
+   const pv=t[i]||{};
+   const ck=(k,l)=>`<label class="pchk"><input type="checkbox" data-ck="${k}" data-i="${i}" ${pv[k]?'checked':''}> ${l}</label>`;
+   const chips=`<div class="pc">${(i===0||i===2||i===4)?ck('az','الأذكار'):''}${(i===0||i===4)?ck('qr','6 صفحات قرآن'):''}</div>`;
+   return `<div class="pr"><div class="row"><b>${P[i]}</b><input type="time" data-t="${i}" value="${times[i]||''}"></div><div class="pbar">${btn}${chips}</div>${opts}</div>`};
+ document.getElementById('prayBox').innerHTML=card('🕌 صلوات اليوم',P.map((p,i)=>prow(i)).join('')+
+ `<div class="row"><span>📖 صفحات القرآن</span><input type="number" min="0" data-q value="${t.q||''}"></div>`)+
+ card('📊 الإحصائيات',stat(1)+stat(7)+stat(30)+`<div style="margin-top:12px">${chart}</div>`);
 }
-document.getElementById('prayBox').addEventListener('change',e=>{const x=e.target,ds=x.dataset;
- if(ds.t!==undefined){const a=get('planner_prayerTimes',[]);a[ds.t]=x.value;localStorage.setItem('planner_prayerTimes',JSON.stringify(a));return}
+document.getElementById('prayBox').addEventListener('click',e=>{const b=e.target.closest('[data-pa]');if(!b)return;
+ const pa=b.dataset.pa,i=+b.dataset.i;
+ if(pa==='open'){prayOpen=prayOpen===i?null:i;prayers();return}
  const all=get('planner_prayers',{}),t=all[todayStr()]||(all[todayStr()]={});
- if('q' in ds)t.q=Math.max(0,+x.value||0);else{const p=t[ds.i]||(t[ds.i]={});p[ds.k]=x.checked;if(x.checked&&ds.k!=='d')p.d=true;if(!x.checked&&ds.k==='d')p.o=p.j=false}
- localStorage.setItem('planner_prayers',JSON.stringify(all));prayers()});
+ const p=t[i]||(t[i]={});
+ p.d=p.o=p.l=p.j=false;
+ const c=pa==='set'?b.dataset.c:null;
+ if(c==='home'){p.d=p.o=true}else if(c==='mosque'){p.d=p.o=p.j=true}else if(c==='late'){p.d=p.l=true}
+ prayOpen=null;
+ localStorage.setItem('planner_prayers',JSON.stringify(all));
+ try{if(i===0&&typeof setSlotDone==='function'){const dk=getCurrentDayKey();if(dk){setSlotDone('0_'+dk,!!p.d);if(typeof renderTable==='function')renderTable()}}}catch(err){console.error(err)}
+ prayers();
+});
+document.getElementById('prayBox').addEventListener('change',e=>{const x=e.target,ds=x.dataset;
+ if(ds.ck!==undefined){const all=get('planner_prayers',{}),t=all[todayStr()]||(all[todayStr()]={});const p=t[ds.i]||(t[ds.i]={});p[ds.ck]=x.checked;localStorage.setItem('planner_prayers',JSON.stringify(all));if(x.checked)sfxCheck();prayers();return}
+ if(ds.t!==undefined){const a=get('planner_prayerTimes',[]);a[ds.t]=x.value;localStorage.setItem('planner_prayerTimes',JSON.stringify(a));return}
+ if('q' in ds){const all=get('planner_prayers',{}),t=all[todayStr()]||(all[todayStr()]={});t.q=Math.max(0,+x.value||0);localStorage.setItem('planner_prayers',JSON.stringify(all));prayers()}
+});
 document.getElementById('navB').innerHTML=[['home',"go('home')",'Home'],['cal',"go('week')",'Planning'],['plus','add()','Add'],['chart',"go('chart')",'Stats'],['user','openSettings()','Profile']].map(x=>`<button class="${x[0]==='plus'?'plus glass':''}" data-n="${{cal:'week'}[x[0]]||x[0]}" aria-label="${x[2]}" onclick="${x[1]}">${ic(x[0])}</button>`).join('');
 window.go=v=>{document.body.classList.toggle('fin',v==='money');if(v==='money'&&!history.state)history.pushState(1,'');showMainTab(v);document.body.classList.toggle('full',['home','money','prayers','notes'].includes(v));
  document.querySelectorAll('#navB button').forEach(b=>b.classList.toggle('on',b.dataset.n===v));if(v==='home')home();if(v==='prayers')prayers();if(v==='notes')notes();scrollTo(0,0)};
@@ -3753,5 +3785,30 @@ html body:not(.dark) #counterSection .cx-ring circle:first-of-type{stroke:#0066F
 html body:not(.dark) #counterSection .cx-ring circle+circle{stroke:#0066FF}
 </style>
 <style id="perf">*:not(#navB,#finBar,header,#finHead,#debtPageHeader,#dpM,#sheet,.modal-overlay,.cx-modal,.bottom-sheet,.center-popup,.bio-lock):not(#_),*::before:not(#_),*::after:not(#_){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}</style>
-</body>
+<script id="mlfx">
+(function(){
+ let ac=null;
+ function ctx(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();return ac}catch(e){return null}}
+ function tone(f,dur,vol,type,delay){const c=ctx();if(!c)return;const t=c.currentTime+(delay||0),o=c.createOscillator(),g=c.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.012);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+dur+0.03)}
+ const SEQ={
+  tap:[[1400,0,.04,.05,'triangle']],
+  done:[[1568,0,.18,.12],[2093,.09,.32,.09]],
+  remove:[[520,0,.1,.12,'triangle'],[330,.08,.16,.1,'triangle']],
+  adjust:[[1000,0,.05,.08,'triangle']]
+ };
+ function play(kind){const s=SEQ[kind];if(!s)return;s.forEach(([f,d,du,v,w])=>tone(f,du,v,w||'sine',d))}
+ function kindOf(b){
+  if(b.dataset&&b.dataset.pa) return b.dataset.pa==='set'?'done':(b.dataset.pa==='clear'?'remove':'tap');
+  if(b.closest('#navB')||b.closest('#sheetIn')||b.closest('.tiles')) return 'tap';
+  const oc=b.getAttribute('onclick')||'';
+  if(b.classList.contains('row-del')||/del|remove/i.test(oc)) return 'remove';
+  if(b.classList.contains('rb')||/theme\(|setTheme/.test(oc)) return 'adjust';
+  if(/addNote|save|confirm|submit|reset|add\(|tasks\(|addQuick/i.test(oc)) return 'done';
+  return null;
+ }
+ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
+   if(b.closest('#moneyFrame'))return;
+   const k=kindOf(b);if(k)play(k)},true);
+})();
+</script></body>
 </html>
