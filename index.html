@@ -1781,35 +1781,66 @@ const FOLLOWERS_API = 'https://my-life-api.righitahermehdirayan.workers.dev/';
             }
             renderMonthlyGoalsTable();
         };
-        function followersPanelHTML() {
-            const st = getFollowers(), mk = monthKey(), base = (st.base || {})[mk] || {};
-            const nf = v => Number(v || 0).toLocaleString('en-US');
-            const row = (p, label, icon) => {
-                const cur = st.last ? st.last[p] : null, b = base[p];
-                const gain = (cur != null && b != null) ? cur - b : null;
-                const pct = gain != null ? Math.round(gain / FOLLOW_TARGET * 1000) / 10 : 0;
-                const left = gain != null ? Math.max(0, FOLLOW_TARGET - gain) : null;
-                return `<div class="gl-card"><div class="gl-top"><h3>${icon} ${label}</h3><b class="gl-pct">${gain != null ? pct + '%' : '—'}</b></div>
-                    <div class="gl-bar"><i style="width:${Math.min(100, Math.max(0, pct))}%"></i></div>
-                    <div class="gl-row"><span class="gl-num" dir="ltr">${cur != null ? nf(cur) : '—'} متابع حالياً</span><span class="gl-sub">بداية الشهر: ${b != null ? nf(b) : '—'}</span></div>
-                    <div class="gl-row"><span class="gl-sub">الزيادة: ${gain != null ? nf(gain) : '—'}</span><span class="gl-sub">المتبقي: ${left != null ? nf(left) : '—'}</span></div></div>`;
-            };
+        function fgNum(v) { return Number(v || 0).toLocaleString('en-US'); }
+        function followerPlatformCard(key) {
+            const goal = (monthlyGoalsData || []).find(g => g.syncKey === key) || { goal: FOLLOW_TARGET };
+            const st = getFollowers(), base = (st.base || {})[monthKey()] || {};
+            const cur = st.last ? st.last[key] : null, b = base[key];
+            const target = Number(goal.goal) || FOLLOW_TARGET;
+            const gain = (cur != null && b != null) ? cur - b : null;
+            const pct = gain != null ? Math.round(gain / target * 1000) / 10 : null;
+            const left = gain != null ? Math.max(0, target - gain) : null;
+            const barW = pct != null ? Math.min(100, Math.max(0, pct)) : 0;
+            const title = key === 'instagram' ? '📸 Instagram' : '👥 Facebook';
+            const sign = gain == null ? '—' : (gain > 0 ? '+' : '') + fgNum(gain);
+            return `<article class="fg-card">
+                <div class="fg-top"><h3>${title}</h3><button type="button" class="fg-edit" onclick="openFollowGoal('${key}')">تعديل الهدف</button></div>
+                <div class="fg-total"><b dir="ltr">${cur != null ? fgNum(cur) : '—'}</b><span>متابع حالياً</span></div>
+                <div class="fg-grid">
+                    <div><span>بداية الشهر</span><b dir="ltr">${b != null ? fgNum(b) : '—'}</b></div>
+                    <div><span>الزيادة منذ بداية الشهر</span><b dir="ltr">${sign}</b></div>
+                    <div><span>نسبة الإنجاز</span><b dir="ltr">${pct != null ? pct + '%' : '—'}</b></div>
+                    <div><span>المتبقي</span><b dir="ltr">${left != null ? fgNum(left) : '—'}</b></div>
+                </div>
+                <div class="gl-bar"><i style="width:${barW}%"></i></div>
+                <small class="fg-goal">الهدف الشهري: ${fgNum(target)} متابع</small>
+            </article>`;
+        }
+        function followersSectionHTML() {
+            const st = getFollowers();
             const when = st.last ? new Date(st.last.updated).toLocaleString('ar-DZ') : 'لم تتم أي مزامنة بعد';
-            return `<div class="gl-wrap">
+            return `<div class="fg-section">
                 <div class="gl-card"><div class="gl-head"><h2>المتابعون</h2><button type="button" class="gl-main" onclick="syncFollowers()">مزامنة الآن</button></div>
                     ${st.error ? `<p class="gl-sub" style="color:#ff6b6b">${escAttr(st.error)}</p>` : ''}
                     <p class="gl-sub">آخر مزامنة ناجحة: ${escAttr(when)}</p></div>
-                ${row('instagram', 'Instagram', '📸')}
-                ${row('facebook', 'Facebook', '👥')}
+                ${followerPlatformCard('instagram')}
+                ${followerPlatformCard('facebook')}
             </div>`;
         }
-
-        function followerBadge(key) {
-            if (key !== 'instagram' && key !== 'facebook') return '';
-            const st = getFollowers(); const v = st.last ? st.last[key] : null;
-            const ic = key === 'instagram' ? '📸' : '👥';
-            return `<span class="fb-badge" title="إجمالي المتابعين">${ic} <b dir="ltr">${v != null ? Number(v).toLocaleString('en-US') : '—'}</b></span>`;
-        }
+        window.openFollowGoal = (key) => {
+            const goal = (monthlyGoalsData || []).find(g => g.syncKey === key);
+            if (!goal) return;
+            let ov = document.getElementById('fgOverlay'); if (ov) ov.remove();
+            ov = document.createElement('div'); ov.id = 'fgOverlay'; ov.className = 'fg-overlay';
+            ov.innerHTML = `<div class="fg-modal">
+                <h3>الهدف الشهري لـ ${key === 'instagram' ? 'Instagram' : 'Facebook'}</h3>
+                <div class="fg-presets">${[5000, 10000, 20000].map(v => `<button type="button" data-v="${v}">${fgNum(v)}</button>`).join('')}</div>
+                <input id="fgInput" type="number" min="1" inputmode="numeric" dir="ltr" value="${Number(goal.goal) || FOLLOW_TARGET}">
+                <div class="fg-actions"><button type="button" id="fgCancel">إلغاء</button><button type="button" id="fgSave">حفظ</button></div>
+                <p id="fgErr" class="fg-err"></p></div>`;
+            document.body.appendChild(ov);
+            ov.querySelectorAll('[data-v]').forEach(btn => btn.onclick = () => { document.getElementById('fgInput').value = btn.dataset.v; });
+            document.getElementById('fgCancel').onclick = () => ov.remove();
+            ov.onclick = e => { if (e.target === ov) ov.remove(); };
+            document.getElementById('fgSave').onclick = () => {
+                const v = Math.round(Number(document.getElementById('fgInput').value));
+                if (!(v > 0)) { document.getElementById('fgErr').textContent = 'أدخل رقماً أكبر من صفر'; return; }
+                goal.goal = v;
+                saveMonthlyGoals();
+                ov.remove();
+                renderMonthlyGoalsTable();
+            };
+        };
 
         let openGoalId = null;
         const AUTO_KEYS = ['study', 'english', 'sport', 'quran', 'adhkar', 'money'];
@@ -1829,13 +1860,15 @@ const FOLLOWERS_API = 'https://my-life-api.righitahermehdirayan.workers.dev/';
             const done = all.filter(g => g.goal > 0 && g.completed >= g.goal).length;
             const avg = all.length ? Math.round(all.reduce((t, g) => t + pct(g), 0) / all.length) : 0;
             const n = v => Number(v || 0).toLocaleString('en-US');
-            const cards = all.map((g, i) => {
+            const fIdx = all.findIndex(g => g.syncKey === 'instagram');
+            const cards = (fIdx < 0 ? followersSectionHTML() : '') + all.map((g, i) => {
+                if (g.syncKey === 'instagram' || g.syncKey === 'facebook') return i === fIdx ? followersSectionHTML() : '';
                 const auto = AUTO_KEYS.includes(g.syncKey) && !g.manual;
                 const p = pct(g), open = openGoalId === g.id;
                 const url = /^https?:\/\//i.test(g.url || '') ? g.url : '';
                 return `<article data-id="${g.id}" class="gl-card${p >= 100 ? ' gl-done' : ''}">
                     <div class="gl-top">
-                        <h3 dir="auto">${i + 1}. ${escAttr(g.name)}</h3>${followerBadge(g.syncKey)}<b class="gl-pct">${p}%</b>
+                        <h3 dir="auto">${i + 1}. ${escAttr(g.name)}</h3><b class="gl-pct">${p}%</b>
                     </div>
                     <div class="gl-bar"><i style="width:${p}%"></i></div>
                     <div class="gl-row">
@@ -1871,7 +1904,6 @@ const FOLLOWERS_API = 'https://my-life-api.righitahermehdirayan.workers.dev/';
                 <div class="gl-head"><h2>أهداف ${escAttr(monthName)}</h2><button type="button" class="gl-main" onclick="addNewGoalModal()">+ هدف جديد</button></div>
                 ${cards || '<p class="gl-sub">ما عندك حتى هدف. زيد أول هدف.</p>'}
             </div>`;
-            box.insertAdjacentHTML('beforeend', followersPanelHTML());
         }
 
         function commitGoals() {
@@ -3550,6 +3582,7 @@ body.full header{display:none}body.full main{padding:0 12px 110px!important}body
 #prayBox .pr{padding:8px 0;border-bottom:1px solid var(--line)}#prayBox .pc{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#prayBox .pbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}#prayBox .pbar .pbtn{flex:1;min-width:150px;margin-top:0}#prayBox .pbar .pc .pchk{margin:0}#prayBox .pchk{font-size:12px;display:flex;gap:4px;align-items:center;padding:4px 8px;border:1px solid var(--line);border-radius:10px}
 #prayBox .pbtn{display:block;width:100%;margin-top:6px;padding:10px;border-radius:14px;border:1px solid var(--line);background:transparent;color:inherit;font-weight:700;font-size:13px}#prayBox .pbtn.on{background:linear-gradient(#00A8FF,#0066FF);color:#FFFFFF;border-color:transparent}#prayBox .popt{display:grid;gap:6px;margin-top:4px}.fb-badge{display:inline-flex;align-items:center;gap:5px;margin-inline-start:6px;padding:2px 9px;border-radius:999px;background:rgba(255,255,255,.08);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 2px 8px rgba(0,0,0,.25);font-size:12px;color:#fff;white-space:nowrap;vertical-align:middle}
 .fb-badge b{font-weight:800;font-size:12px}
+.fg-section{display:flex;flex-direction:column;gap:12px;margin-bottom:12px}.fg-card{border-radius:18px;padding:14px;background:rgba(255,255,255,.06);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 4px 14px rgba(0,0,0,.25)}.fg-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.fg-top h3{font-weight:800;font-size:15px;color:#fff}.fg-edit{font-size:12px;font-weight:700;padding:6px 12px;border-radius:999px;color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}.fg-total{display:flex;align-items:baseline;gap:8px;margin-bottom:10px}.fg-total b{font-size:26px;font-weight:900;color:#fff}.fg-total span{font-size:12px;opacity:.75}.fg-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.fg-grid div{border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:7px 9px;background:rgba(255,255,255,.04)}.fg-grid span{display:block;font-size:11px;opacity:.75}.fg-grid b{font-size:14px;color:#fff}.fg-goal{display:block;margin-top:6px;font-size:11px;opacity:.75}.fg-overlay{position:fixed;inset:0;z-index:80;background:rgba(2,8,24,.55);display:flex;align-items:center;justify-content:center;padding:20px}.fg-modal{width:100%;max-width:340px;border-radius:22px;padding:18px;background:rgba(255,255,255,.1);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.25);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 10px 30px rgba(0,0,0,.4);color:#fff}.fg-modal h3{font-weight:800;margin-bottom:12px}.fg-presets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}.fg-presets button{padding:8px 0;border-radius:12px;font-size:13px;font-weight:700;color:#fff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22)}.fg-modal input{width:100%;padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.2);color:#fff;font-size:16px;font-weight:700;text-align:center}.fg-actions{display:flex;gap:8px;margin-top:12px}.fg-actions button{flex:1;padding:10px;border-radius:12px;font-weight:700;color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25)}#fgSave{background:linear-gradient(#00A8FF,#0066FF);border-color:transparent}.fg-err{color:#ff6b6b;font-size:12px;margin-top:8px;min-height:14px}
 #prayBox .sp{padding:10px 0;border-bottom:1px solid var(--line)}#prayBox .sp:last-child{border-bottom:0}#prayBox .sph{font-weight:800;font-size:14px;margin-bottom:8px}#prayBox .sub{display:block;opacity:.75;font-size:11px}#prayBox .sg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#prayBox .sc{border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center}#prayBox .sc small{display:block;font-size:11px;opacity:.8}#prayBox .sc b{display:block;font-size:16px;margin-top:2px}#prayBox .sc b i{font-style:normal;font-size:11px;opacity:.7}#prayBox .pc{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#prayBox .pbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}#prayBox .pbar .pbtn{flex:1;min-width:150px;margin-top:0}#prayBox .pbar .pc .pchk{margin:0}#prayBox .pchk input{accent-color:#00A8FF;width:16px;height:16px}#prayBox .pchk:has(input:checked){background:linear-gradient(#00A8FF,#0066FF);color:#FFFFFF;border-color:transparent}
 #prayBox input[type=time],#prayBox input[type=number]{background:transparent;border:1px solid var(--line);border-radius:8px;width:96px;padding:2px 6px}
 </style>
