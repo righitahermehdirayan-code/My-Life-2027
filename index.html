@@ -385,68 +385,7 @@ header .t3d-ico-wrap{width:20px!important;height:20px!important}header .t3d-ico-
 header button:not(.main-tab){height:30px!important;min-height:0!important;padding:0 9px!important;font-size:11px!important;border-radius:10px!important}
 }</style></head>
 <body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen">
-<div id="bioLock" class="bio-lock" dir="rtl">
-  <div class="bio-card">
-    <div class="bio-ico">🔐</div>
-    <h2 id="bioTitle">التطبيق مقفل</h2>
-    <p id="bioMsg">ضع بصمتك للدخول</p>
-    <button id="bioBtn" type="button" onclick="bioAction()">👆 فتح بالبصمة</button>
-    <button id="bioSkip" type="button" class="bio-skip" onclick="bioSkip()" style="display:none">ليس الآن</button>
-  </div>
-</div>
-<script>
-(function(){
-  var K='planner_bio', LS=function(){try{return localStorage}catch(e){return null}};
-  function get(){try{return JSON.parse(LS().getItem(K)||'null')}catch(e){return null}}
-  function b64(buf){var s='';new Uint8Array(buf).forEach(function(b){s+=String.fromCharCode(b)});return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
-  function unb64(t){t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';var r=atob(t),u=new Uint8Array(r.length);for(var i=0;i<r.length;i++)u[i]=r.charCodeAt(i);return u}
-  function rnd(n){return crypto.getRandomValues(new Uint8Array(n))}
-  var el=function(i){return document.getElementById(i)}, root=document.documentElement, hiddenAt=0, busy=false;
-  function show(title,msg,btn,skip){el('bioTitle').textContent=title;el('bioMsg').textContent=msg;el('bioBtn').textContent=btn;el('bioSkip').style.display=skip?'':'none';el('bioLock').classList.add('on');root.classList.add('bio-locked')}
-  function hide(){el('bioLock').classList.remove('on');root.classList.remove('bio-locked')}
-  function supported(){return !!(window.PublicKeyCredential&&navigator.credentials&&window.isSecureContext)}
-  function platformOK(){return supported()&&PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable?PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(function(){return false}):Promise.resolve(false)}
-  async function register(){
-    var c=await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:'مخطط الإنجاز'},user:{id:rnd(16),name:'owner',displayName:'صاحب التطبيق'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000}});
-    LS().setItem(K,JSON.stringify({id:b64(c.rawId)}));
-  }
-  async function verify(){
-    var d=get(); if(!d) return false;
-    await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:unb64(d.id),transports:['internal']}],userVerification:'required',timeout:60000}});
-    return true;
-  }
-  async function unlock(){
-    if(busy)return; busy=true;
-    try{await verify();hide()}catch(e){el('bioMsg').textContent='لم يتم التحقق. حاول مرة أخرى.'}
-    busy=false;
-  }
-  window.bioAction=async function(){
-    if(get()){return unlock()}
-    try{await register();hide();if(window.renderSettings)try{renderSettings()}catch(e){}}catch(e){el('bioMsg').textContent='تعذّر تفعيل البصمة. تأكد أن بصمة اليد مفعّلة في إعدادات الهاتف.'}
-  };
-  window.bioSkip=function(){try{LS().setItem('planner_bio_skip','1')}catch(e){}hide()};
-  window.bioEnable=async function(){try{await register();renderSettings()}catch(e){alert('تعذّر تفعيل البصمة. فعّلها في إعدادات الهاتف أولاً.')}};
-  window.bioDisable=async function(){
-    if(!confirm('إيقاف قفل البصمة؟'))return;
-    try{await verify();LS().removeItem(K);LS().removeItem('planner_bio_skip');renderSettings()}catch(e){alert('لم يتم التحقق.')}
-  };
-  window.bioSettingsHtml=function(){
-    if(!supported())return '';
-    var on=!!get();
-    return '<div class="space-y-2"><h5 class="text-sm font-black text-slate-900 dark:text-white">🔐 قفل التطبيق</h5><p class="text-[11px] text-slate-500 dark:text-slate-400">'+(on?'القفل بالبصمة مفعّل.':'القفل غير مفعّل.')+'</p><button onclick="'+(on?'bioDisable()':'bioEnable()')+'" class="w-full px-3 py-2.5 rounded-xl text-sm font-bold border transition border-slate-300 bg-slate-50 text-slate-800 dark:bg-slate-800 dark:border-slate-600 dark:text-slate-100">'+(on?'إيقاف القفل':'تفعيل القفل بالبصمة')+'</button></div>';
-  };
-  document.addEventListener('visibilitychange',function(){
-    if(document.hidden){hiddenAt=Date.now()}
-    else if(get()&&hiddenAt&&Date.now()-hiddenAt>30000){show('التطبيق مقفل','ضع بصمتك للدخول','👆 فتح بالبصمة',false);unlock()}
-  });
-  (async function init(){
-    if(!supported()||!(await platformOK())){hide();return}
-    if(get()){show('التطبيق مقفل','ضع بصمتك للدخول','👆 فتح بالبصمة',false);unlock()}
-    else if(LS()&&LS().getItem('planner_bio_skip')==='1'){hide()}
-    else show('قفل التطبيق','فعّل الدخول ببصمة اليد لحماية بياناتك','👆 تفعيل البصمة',true);
-  })();
-})();
-</script>
+
 
 
     <!-- Top Navigation Bar -->
@@ -1760,11 +1699,24 @@ const FOLLOWERS_API = 'https://my-life-api.righitahermehdirayan.workers.dev/';
         }
         window.syncFollowers = async () => {
             const st = getFollowers();
+            const fail = (msg) => { st.error = msg; saveFollowers(st); };
+            let r = null, data = null;
             try {
-                const r = await fetch(FOLLOWERS_API, { cache: 'no-store' });
-                if (!r.ok) throw new Error('http');
-                const cur = pickFollowers(await r.json());
-                if (cur.facebook == null || cur.instagram == null) throw new Error('shape');
+                try { r = await fetch(FOLLOWERS_API, { cache: 'no-store' }); }
+                catch (e) { console.warn('followers: network/CORS error', e); fail('تعذّر الاتصال بالخادم. تحقق من الإنترنت، ومن إعداد CORS في Worker.'); renderMonthlyGoalsTable(); return; }
+                try { data = await r.json(); } catch (e) { data = null; }
+                if (!r.ok || (data && data.error)) {
+                    const code = data && typeof data.error === 'string' ? data.error.slice(0, 80) : '';
+                    console.warn('followers: worker error', r.status, code);
+                    fail(`الخادم أعاد خطأ (${r.status})${code ? ': ' + code : ''}. تحقق من صلاحية رمز Meta في Cloudflare.`);
+                    renderMonthlyGoalsTable(); return;
+                }
+                const cur = pickFollowers(data || {});
+                if (cur.facebook == null || cur.instagram == null) {
+                    console.warn('followers: unexpected JSON shape', data);
+                    fail('الرد لا يحتوي على عدد المتابعين لكل منصة. تحقق من شكل الرد في Worker.');
+                    renderMonthlyGoalsTable(); return;
+                }
                 const mk = monthKey(), dk = fmtDate(new Date());
                 st.base = st.base || {};
                 st.base[mk] = st.base[mk] || {};
@@ -1776,8 +1728,8 @@ const FOLLOWERS_API = 'https://my-life-api.righitahermehdirayan.workers.dev/';
                 st.error = null;
                 saveFollowers(st);
             } catch (e) {
-                st.error = 'تعذّر جلب أعداد المتابعين. تحقق من الاتصال ثم حاول مرة أخرى.';
-                saveFollowers(st);
+                console.warn('followers: unexpected error', e);
+                fail('تعذّر جلب أعداد المتابعين. حاول مرة أخرى.');
             }
             renderMonthlyGoalsTable();
         };
@@ -1862,6 +1814,7 @@ const FOLLOWERS_API = 'https://my-life-api.righitahermehdirayan.workers.dev/';
             const n = v => Number(v || 0).toLocaleString('en-US');
             const fIdx = all.findIndex(g => g.syncKey === 'instagram');
             const cards = (fIdx < 0 ? followersSectionHTML() : '') + all.map((g, i) => {
+                if (g.syncKey === 'money') return '';
                 if (g.syncKey === 'instagram' || g.syncKey === 'facebook') return i === fIdx ? followersSectionHTML() : '';
                 const auto = AUTO_KEYS.includes(g.syncKey) && !g.manual;
                 const p = pct(g), open = openGoalId === g.id;
@@ -3056,8 +3009,9 @@ const FOLLOWERS_API = 'https://my-life-api.righitahermehdirayan.workers.dev/';
         }
 
         // ===== نافذة الإعدادات =====
-        function openSettings() { renderSettings(); showModalEl('settingsModal'); }
-        function closeSettings() { hideModalEl('settingsModal'); }
+        function setNavActive(name) { document.querySelectorAll('#navB button').forEach(b => b.classList.toggle('on', b.dataset.n === name)); }
+        function openSettings() { renderSettings(); showModalEl('settingsModal'); setNavActive('user'); }
+        function closeSettings() { hideModalEl('settingsModal'); setNavActive(typeof mainTab !== 'undefined' ? mainTab : 'home'); }
 
         function renderSettings() {
             const box = document.getElementById('settingsBody');
@@ -3595,6 +3549,15 @@ const n=v=>(+v||0).toLocaleString('en-US',{maximumFractionDigits:2});
 const row=(a,b)=>`<div class="row"><span>${h(a)}</span><b>${b}</b></div>`;
 const card=(t,b)=>`<div class="glass c"><h3>${t}</h3>${b}</div>`;
 const P=['الفجر','الظهر','العصر','المغرب','العشاء'];
+function moneyGoalWidget(){
+ const fin=get('mobytech_finance_data',{}),sv=((fin.accounts||{}).savings||{}).balance;
+ const goals=get('planner_monthlyGoals_v5',[])||[],g=goals.find(x=>x.syncKey==='money')||{goal:150000};
+ const target=+g.goal||150000,done=Math.max(0,Math.round(+sv||0)),left=Math.max(0,target-done),pct=Math.min(100,Math.round(done/target*1000)/10);
+ return card('🎯 هدف المال الشهري',
+   `<div style="height:8px;border-radius:8px;background:rgba(255,255,255,.15);overflow:hidden;margin:4px 0 10px"><i style="display:block;height:100%;width:${pct}%;background:linear-gradient(#00A8FF,#0066FF)"></i></div>`+
+   row('المنجز',n(done)+' / '+n(target))+row('نسبة الإنجاز',pct+'%')+row('المتبقي',n(left))+
+   `<small style="opacity:.75">تلقائي من رصيد الادخار</small>`);
+}
 function money(){
  const s=get('mobytech_finance_data',{}),a=s.accounts||{};
  const names={personal:'الشخصي',work:'العمل',baridimob:'بريدي موب',savings:'الادخار',companies:'Anderson express'};
@@ -3604,8 +3567,7 @@ function money(){
  const debt=l=>(s[l]||[]).reduce((q,p)=>q+(p.transactions||[]).reduce((w,t)=>w+(t.type==='sub'?-t.amount:+t.amount),0),0);
  tx.sort((x,y)=>y.timestamp-x.timestamp);
  return card('💰 المال',`<div class="big">${n(total)} دج</div>`+row('ديون لي',n(debt('oweMe')))+row('ديون عليّ',n(debt('iOwe')))+row('مجموع المداخيل',n(inn))+row('مجموع السحوبات',n(out))+
- `<details><summary>الحسابات</summary>${acc}</details><h3>آخر العمليات</h3>`+(tx.slice(0,4).map(t=>row(t.reason,(t.type==='withdraw'?'−':'+')+n(t.amount))).join('')||'<p>لا توجد عمليات بعد</p>')+
- `<button class="act" onclick="go('money')">عرض كل المالية</button>`);
+ `<details><summary>الحسابات</summary>${acc}</details>`)+moneyGoalWidget();
 }
 const I={bellOff:'<path d="M6 16V10a6 6 0 0 1 12 0v6l2 2H4zM10 21h4M3 3l18 18"/>',pray:'<path d="M4 20h16M6 20v-7a6 6 0 0 1 12 0v7M12 7V3M10 3h4"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',moon:'<path d="M20 14.5A8.5 8.5 0 019.500 4a8.500 8.500 0 1010.500 10.500z"/>',wallet:'<rect x="3" y="5" width="16" height="15" rx="4"/><path d="M15 10h6v5h-6a2.5 2.5 0 010-5z"/>',gym:'<path d="M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12"/>',play:'<rect x="3" y="3" width="18" height="18" rx="6"/><path d="M10 8l6 4-6 4z"/>',bell:'<path d="M6 16V10a6 6 0 0112 0v6l2 2H4zM10 21h4"/>',gear:'<circle cx="12" cy="12" r="3.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3"/>',cal:'<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/>',ok:'<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',pie:'<path d="M11 3a9 9 0 1010 10H11zM14 3v7h7a7 7 0 00-7-7z"/>',heart:'<path d="M12 20S3 15 3 9a4.5 4.5 0 019-2 4.5 4.5 0 019 2c0 6-9 11-9 11zM5 12h4l2-3 2 6 2-3h4"/>',book:'<path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1v14"/>',grid:'<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>',home:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',chart:'<path d="M4 20v-6h4v6M10 20V9h4v11M16 20V4h4v16"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-8 15-8 16 0"/>',plus:'<path d="M12 4v16M4 12h16"/>'};
 const ic=k=>`<svg viewBox="0 0 24 24">${I[k]}</svg>`;
@@ -3698,7 +3660,7 @@ document.getElementById('prayBox').addEventListener('change',e=>{const x=e.targe
  if('q' in ds){const all=get('planner_prayers',{}),t=all[todayStr()]||(all[todayStr()]={});t.q=Math.max(0,+x.value||0);localStorage.setItem('planner_prayers',JSON.stringify(all));prayers()}
 });
 document.getElementById('navB').innerHTML=[['home',"go('home')",'Home'],['cal',"go('week')",'Planning'],['plus','add()','Add'],['chart',"go('chart')",'Stats'],['user','openSettings()','Profile']].map(x=>`<button class="${x[0]==='plus'?'plus glass':''}" data-n="${{cal:'week'}[x[0]]||x[0]}" aria-label="${x[2]}" onclick="${x[1]}">${ic(x[0])}</button>`).join('');
-window.go=v=>{document.body.classList.toggle('fin',v==='money');if(v==='money'&&!history.state)history.pushState(1,'');showMainTab(v);document.body.classList.toggle('full',['home','money','prayers','notes'].includes(v));
+window.go=v=>{{const sm=document.getElementById('settingsModal');if(sm&&!sm.classList.contains('hidden'))hideModalEl('settingsModal')}document.body.classList.toggle('fin',v==='money');if(v==='money'&&!history.state)history.pushState(1,'');showMainTab(v);document.body.classList.toggle('full',['home','money','prayers','notes'].includes(v));
  document.querySelectorAll('#navB button').forEach(b=>b.classList.toggle('on',b.dataset.n===v));if(v==='home')home();if(v==='prayers')prayers();if(v==='notes')notes();scrollTo(0,0)};
 addEventListener('storage',()=>{if(mainTab==='home')home()});
 addEventListener('storage',e=>{if(e.key==='mobytech_finance_data'){try{renderMonthlyGoalsTable()}catch(err){}}});
