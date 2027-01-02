@@ -1,4 +1,4 @@
-const CACHE = 'mylife-v54';
+const CACHE = 'mylife-v56';
 const CORE = ['./', './index.html', './finance/index.html', './manifest.json', './icon-192.png', './icon-512.png', './header-icon.png', './maskable-192.png', './maskable-512.png', './apple-touch-icon.png', './mlogo-icon-192.png', './mlogo-icon-512.png', './mlogo-maskable-192.png', './mlogo-maskable-512.png', './mlogo-apple-icon.png', './logo.png'];
 // مكتبات التصميم: تُحفظ مسبقاً ليعمل التطبيق دون إنترنت بعد أول فتح
 const CDN = [

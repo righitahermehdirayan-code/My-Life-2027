@@ -2,7 +2,11 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <style id="bootGuard">html.booting{background:#06142E}html.booting body{opacity:0!important}</style>
+<script>(function(){var h=document.documentElement;h.classList.add('booting');try{if(/light/.test(localStorage.getItem('mylife_theme')||''))h.style.background='#fff'}catch(e){}
+var done=function(){requestAnimationFrame(function(){requestAnimationFrame(function(){h.classList.remove('booting');h.style.background=''})})};
+addEventListener('load',done);setTimeout(function(){h.classList.remove('booting');h.style.background=''},1500)})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>مخطط الإنجاز الأسبوعي الذكي</title>
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#00A8FF">
@@ -4040,7 +4044,10 @@ html body:not(.dark) #counterSection .cx-ring circle+circle{stroke:#0066FF}
   catch (e) { throw new Error('wrongpin'); }
   return JSON.parse(new TextDecoder().decode(pt));
  }
- function applyCloud(snap) {
+ function applyCloud(snap, auto) {
+  const local = snapshot(), same = Object.keys(local).length === Object.keys(snap.data).length && Object.entries(snap.data).every(([k, v]) => local[k] === String(v));
+  if (same) { setMeta({ updated: snap.updated, hash: hash(JSON.stringify(local)) }); return; }
+  if (auto) { try { if (sessionStorage.getItem('mylife_sync_reloaded')) return; sessionStorage.setItem('mylife_sync_reloaded', '1'); } catch (e) { return; } }
   Object.keys(snapshot()).forEach(k => { if (!(k in snap.data)) sDel(k); });
   Object.entries(snap.data).forEach(([k, v]) => sSet(k, v));
   setMeta({ updated: snap.updated, hash: hash(JSON.stringify(snap.data)) });
@@ -4068,7 +4075,7 @@ html body:not(.dark) #counterSection .cx-ring circle+circle{stroke:#0066FF}
  async function boot() {
   const pin = sGet(PIN_KEY);
   if (isEmptyLocal()) {
-    if (pin) { try { const cloud = await fetchCloud(pin); if (cloud) return applyCloud(cloud); } catch (e) { console.warn('sync restore', e.message); } }
+    if (pin) { try { const cloud = await fetchCloud(pin); if (cloud) return applyCloud(cloud, true); } catch (e) { console.warn('sync restore', e.message); } }
     if (!sessionStorage.getItem('mylife_sync_skip')) showRestore();
     return;
   }
@@ -4076,7 +4083,7 @@ html body:not(.dark) #counterSection .cx-ring circle+circle{stroke:#0066FF}
   try {
     const cloud = await fetchCloud(pin);
     const m = meta();
-    if (cloud && m && m.hash === hash(JSON.stringify(snapshot())) && cloud.updated > m.updated) return applyCloud(cloud);
+    if (cloud && m && m.hash === hash(JSON.stringify(snapshot())) && cloud.updated > m.updated) return applyCloud(cloud, true);
     await autoPush();
   } catch (e) { console.warn('sync boot', e.message); }
  }
@@ -4128,5 +4135,53 @@ html body:not(.dark) #counterSection .cx-ring circle+circle{stroke:#0066FF}
  window.addEventListener('load', () => setTimeout(boot, 800));
 })();
 </script>
+<style id="curveStyle">
+#curveTabs{display:none;flex:1;grid-template-columns:repeat(3,1fr);gap:6px;direction:rtl}
+#hdrBox#hdrBox.curves #mainTabs{display:none!important}#hdrBox.curves #curveTabs{display:grid}
+#curveTabs#curveTabs button{height:clamp(70px,20vw,84px)!important;border-radius:999px!important;color:#fff!important;border:1px solid #00A8FF66;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-weight:800;font-size:11px;line-height:1.3;padding:4px!important}
+html body:not(.dark) #curveTabs#curveTabs button:not(.on){color:#06142E!important}
+#curveTabs#curveTabs button.on{background:linear-gradient(160deg,#00A8FF,#0066FF)!important;border-color:#fff}
+#curveTabs svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cv-off{display:none!important}
+.cv-card{padding:18px;border-radius:24px;border:1px solid #00A8FF55;background:linear-gradient(160deg,rgba(0,168,255,.22),rgba(0,102,255,.12));direction:rtl}
+.cv-card h2{font-weight:800;font-size:1.1rem}.cv-card p{font-size:.8rem;opacity:.8;margin-top:4px}
+.cv-card>svg{width:100%;height:auto;margin-top:12px}.cv-card text{fill:currentColor;font-size:9px}
+.cv-key{display:flex;gap:14px;justify-content:center;font-size:.75rem}.cv-key i{display:inline-block;width:14px;height:4px;border-radius:4px;margin-inline-end:5px;vertical-align:middle}
+.cv-st{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;text-align:center}.cv-st div{border:1px solid #00A8FF44;border-radius:16px;padding:8px 2px;font-size:.7rem}.cv-st b{display:block;font-size:.95rem}
+</style>
+<script id="curves">(function(){
+const box=document.getElementById('hdrBox'),main=document.querySelector('section[data-tab="chart"]');if(!box||!main)return;
+const read=(k)=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return{}}};
+const ic=d=>`<svg viewBox="0 0 24 24">${d}</svg>`;
+const nav=document.createElement('div');nav.id='curveTabs';
+nav.innerHTML=[['pray',ic('<path d="M4 21V11h16v10M4 11c0-4 5-4 8-8 3 4 8 4 8 8M10 21v-4a2 2 0 0 1 4 0v4M2 21h20"/>'),'الصلاة والدين'],['prog',ic('<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>'),'تطور الإنجاز'],['fin',ic('<path d="M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h12M17 13.5h.01"/>'),'التطور المالي']].map(x=>`<button type="button" data-c="${x[0]}">${x[1]}<span>${x[2]}</span></button>`).join('');
+box.appendChild(nav);
+const mk=()=>{const s=document.createElement('section');s.setAttribute('data-tab','chart');s.className='cv-card tab-hidden cv-off';main.parentNode.insertBefore(s,main.nextSibling);return s};
+const pr=mk(),fi=mk();let cur='prog';
+const now=()=>{const d=new Date();return{y:d.getFullYear(),m:d.getMonth(),t:d.getDate(),n:new Date(d.getFullYear(),d.getMonth()+1,0).getDate()}};
+function graph(series,max,min,n,unit){const X=i=>38+i*(292/(n-1)),Y=v=>160-(v-min)/((max-min)||1)*140;
+ let g='';for(let k=0;k<=4;k++){const v=min+(max-min)*k/4;g+=`<line x1="38" x2="330" y1="${Y(v)}" y2="${Y(v)}" stroke="#00A8FF" stroke-opacity=".22"/><text x="18" y="${Y(v)+3}" text-anchor="middle">${unit(v)}</text>`}
+ for(const d of [1,8,15,22,n])g+=`<text x="${X(d-1)}" y="176" text-anchor="middle">${d}</text>`;
+ series.forEach(([vals,c])=>{g+=`<polyline fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round" points="${vals.map((v,i)=>X(i)+','+Y(v)).join(' ')}"/><circle cx="${X(vals.length-1)}" cy="${Y(vals[vals.length-1])}" r="3.5" fill="${c}"/>`});
+ return `<svg viewBox="0 0 340 182" direction="ltr">${g}</svg>`}
+const key=a=>`<div class="cv-key">${a.map(([l,c])=>`<span><i style="background:${c}"></i>${l}</span>`).join('')}</div>`;
+const stats=a=>`<div class="cv-st">${a.map(([l,v])=>`<div>${l}<b dir="ltr">${v}</b></div>`).join('')}</div>`;
+function drawPray(){const {y,m,t,n}=now(),all=read('planner_prayers'),a=[],b=[];let A=0,B=0,Q=0;
+ for(let d=1;d<=t;d++){const r=all[new Date(y,m,d).toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})]||{};let x=0,o=0;for(let i=0;i<5;i++){const p=r[i];if(!p)continue;if(p.d||p.o||p.l||p.j)x++;if(p.o||p.j)o++}a.push(x);b.push(o);A+=x;B+=o;Q+=+r.q||0}
+ pr.innerHTML=`<h2>منحنى الصلاة والتطور الديني</h2><p>عدد الصلوات كل يوم في هذا الشهر</p>${graph([[a,'#00A8FF'],[b,'#B8D4FF']],5,0,n,v=>Math.round(v*10)/10)}${key([['صليت','#00A8FF'],['في الوقت أو جماعة','#B8D4FF']])}${stats([['الصلوات',A+'/'+t*5],['في الوقت',B],['صفحات القرآن',Q]])}`}
+function drawFin(){const {y,m,t,n}=now(),acc=Object.values(read('mobytech_finance_data').accounts||{});
+ const total=acc.reduce((s,a)=>s+(+a.balance||0),0),tx=acc.flatMap(a=>a.history||[]),net=x=>(x.type==='deposit'?1:-1)*(+x.amount||0),vals=[];
+ for(let d=1;d<=t;d++){const end=new Date(y,m,d+1).getTime();vals.push(total-tx.filter(x=>x.timestamp>=end).reduce((s,x)=>s+net(x),0))}
+ const mon=tx.filter(x=>x.timestamp>=new Date(y,m,1).getTime()),sum=k=>mon.filter(x=>x.type===k).reduce((s,x)=>s+(+x.amount||0),0),f=v=>Math.round(v).toLocaleString('en-US');
+ const short=v=>Math.abs(v)>=1000?Math.round(v/100)/10+'k':Math.round(v);
+ fi.innerHTML=`<h2>منحنى التطور المالي</h2><p>مجموع رصيد حساباتك كل يوم في هذا الشهر (د.ج)</p>${graph([[vals,'#00A8FF']],Math.max(4,...vals),Math.min(0,...vals),n,short)}${stats([['الرصيد الحالي',f(total)],['دخل الشهر',f(sum('deposit'))],['خرج الشهر',f(sum('withdraw'))]])}`}
+function show(c){cur=c;nav.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.c===c));
+ main.classList.toggle('cv-off',c!=='prog');pr.classList.toggle('cv-off',c!=='pray');fi.classList.toggle('cv-off',c!=='fin');
+ if(c==='pray')drawPray();if(c==='fin')drawFin();if(c==='prog')dispatchEvent(new Event('resize'))}
+nav.addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.c)});
+let was=false;const sync=()=>{const on=!main.classList.contains('tab-hidden');box.classList.toggle('curves',on);
+ [pr,fi].forEach(s=>{if(s.classList.contains('tab-hidden')===on)s.classList.toggle('tab-hidden',!on)});if(on&&!was)show(cur);was=on};
+new MutationObserver(sync).observe(main,{attributes:true,attributeFilter:['class']});sync();
+})();</script>
 </body>
 </html>
